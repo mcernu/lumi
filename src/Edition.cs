@@ -12,10 +12,10 @@ internal static class Edition
     public static readonly bool IsSupporter = false;
 #endif
 
-    public const string Version = "1.0.0";
+    public const string Version = "1.0.1";
 
-    /// <summary>Where people get Lumi Supporter (4 € lifetime). Replace with the real Ko-fi page.</summary>
-    public const string SupportUrl = "https://ko-fi.com/smerk";
+    /// <summary>Where people get Lumi Supporter (4 € lifetime): the Ko-fi product page.</summary>
+    public const string SupportUrl = "https://ko-fi.com/s/04673c20e6";
 
     public const string RepoUrl = "https://github.com/mcernu/lumi";
 }

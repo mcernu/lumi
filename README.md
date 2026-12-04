@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/mcernu/lumi/releases/latest"><b>⬇ Download Lumi for Windows</b></a>
   &nbsp;·&nbsp;
-  <a href="https://ko-fi.com/smerk"><b>✨ Lumi Supporter — 4 € lifetime</b></a>
+  <a href="https://ko-fi.com/s/04673c20e6"><b>✨ Lumi Supporter — 4 € lifetime</b></a>
 </p>
 
 ---
@@ -66,7 +66,7 @@ Get-FileHash .\Lumi.exe -Algorithm SHA256
 | 💜 New Supporter features as they ship (lifetime) | — | ✅ |
 | **Price** | **Free** | **4 € once. Lifetime.** |
 
-👉 **[Get Lumi Supporter on Ko-fi](https://ko-fi.com/smerk)** — the Supporter build is delivered right after purchase.
+👉 **[Get Lumi Supporter on Ko-fi](https://ko-fi.com/s/04673c20e6)** — the Supporter build is delivered right after purchase.
 The source code of every feature stays public in this repository (GPL-3.0).
 
 ## Requirements
@@ -136,7 +136,7 @@ All trademarks belong to their respective owners.
 | 🎧 **Crea Soundroom**: un codice, tutti sulla stessa canzone nello stesso secondo | — | ✅ |
 | 💜 Le novità Supporter arrivano prima a te | — | ✅ |
 
-👉 **[Lumi Supporter su Ko-fi](https://ko-fi.com/smerk)**: 4 € una volta sola, ricevi subito la versione Supporter.
+👉 **[Lumi Supporter su Ko-fi](https://ko-fi.com/s/04673c20e6)**: 4 € una volta sola, ricevi subito la versione Supporter.
 
 **Avvisi di Windows**: le versioni non sono ancora firmate digitalmente, quindi SmartScreen può mostrare un avviso e Smart App Control può bloccarle. Le versioni firmate sono in programma.
 

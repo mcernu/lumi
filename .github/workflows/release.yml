@@ -1,16 +1,16 @@
-# Builds the FREE edition of Lumi and publishes it as a GitHub Release.
-# The Supporter edition is never built or uploaded here: it is built locally (scripts/build-supporter.ps1)
-# and delivered privately to supporters.
-name: Release
+# Builds the FREE edition of Lumi on every push, so the code is always known to compile,
+# and keeps the build as a downloadable artifact. Releases are published from the maintainer's PC
+# (scripts/build-free.ps1 + `gh release create`). The Supporter edition is never built here.
+name: Build
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -39,22 +39,8 @@ jobs:
 
       # --- Code signing (planned) -------------------------------------------------------------
       # Unsigned builds can be blocked by Windows Smart App Control and warned by SmartScreen.
-      # Once an Azure Trusted Signing account is set up, add the secrets below and uncomment.
-      #
-      # - name: Sign Lumi.exe (Azure Trusted Signing)
-      #   uses: azure/trusted-signing-action@v0.5.0
-      #   with:
-      #     azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-      #     azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-      #     azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
-      #     endpoint: https://weu.codesigning.azure.net/
-      #     trusted-signing-account-name: ${{ secrets.TRUSTED_SIGNING_ACCOUNT }}
-      #     certificate-profile-name: ${{ secrets.TRUSTED_SIGNING_PROFILE }}
-      #     files-folder: artifacts/free
-      #     files-folder-filter: exe
-      #     file-digest: SHA256
-      #     timestamp-rfc3161: http://timestamp.acs.microsoft.com
-      #     timestamp-digest: SHA256
+      # Once an Azure Trusted Signing account is set up, add the secrets and a signing step here
+      # (azure/trusted-signing-action, files-folder: artifacts/free, file-digest: SHA256).
       # ------------------------------------------------------------------------------------------
 
       - name: SHA-256
@@ -64,20 +50,9 @@ jobs:
           "$hash  Lumi.exe" | Set-Content -Path artifacts/free/Lumi.exe.sha256 -Encoding ascii
           "SHA-256: $hash"
 
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Lumi ${{ github.ref_name }}
-          draft: true
-          generate_release_notes: true
-          files: |
-            artifacts/free/Lumi.exe
-            artifacts/free/Lumi.exe.sha256
-
-      - name: Upload build (manual runs)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           name: Lumi-free
           path: artifacts/free/
+          retention-days: 14

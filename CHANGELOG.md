@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1
+
+- "Become a Supporter" now opens the Lumi Supporter page on Ko-fi directly: https://ko-fi.com/s/04673c20e6
+- Continuous build check on GitHub for every change
+
 ## v1.0.0 — first public release
 
 ### Free

@@ -18,7 +18,7 @@
     <AssemblyTitle>Lumi</AssemblyTitle>
     <TieredPGO>true</TieredPGO>
     <InvariantGlobalization>false</InvariantGlobalization>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Company>Lumi</Company>
     <Copyright>Smerk · GPL-3.0</Copyright>
     <!-- Precompiled code: the app opens noticeably faster. -->
