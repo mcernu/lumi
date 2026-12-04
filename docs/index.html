@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumi — la tua musica, accesa</title>
+<meta name="description" content="Lumi: player musicale per Windows in vetro e luce aurora. Home Per te, bacchetta magica, radio infinita, modalità DJ.">
+<meta property="og:title" content="Lumi — la tua musica, accesa">
+<meta property="og:description" content="Player musicale per Windows: home Per te, bacchetta magica, radio infinita, DJ con dissolvenza.">
+<meta property="og:image" content="assets/banner.png">
+<link rel="icon" href="assets/icon.png">
+<style>
+  :root {
+    --bg: #0b0912;
+    --ink: #f8f7ff;
+    --muted: #a39db8;
+    --violet: #8b5cf6;
+    --pink: #ec4899;
+    --orange: #ff9f0a;
+    --glass: rgba(255,255,255,.07);
+    --edge: rgba(255,255,255,.16);
+    --aurora: linear-gradient(120deg, var(--violet), var(--pink) 55%, var(--orange));
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+
+  /* ---------- Aurora sky ---------- */
+  .sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(135deg, #120d1f, #0b0912 60%, #150b14); }
+  .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; will-change: transform; }
+  .b1 { width: 60vmax; height: 60vmax; left: -18vmax; top: -24vmax; background: radial-gradient(circle, var(--violet), transparent 65%); animation: drift1 24s ease-in-out infinite alternate; }
+  .b2 { width: 52vmax; height: 52vmax; right: -16vmax; top: 18vh; background: radial-gradient(circle, var(--pink), transparent 65%); opacity: .42; animation: drift2 29s ease-in-out infinite alternate; }
+  .b3 { width: 48vmax; height: 48vmax; left: 10vw; bottom: -26vmax; background: radial-gradient(circle, var(--orange), transparent 65%); opacity: .34; animation: drift3 26s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(14vw, 10vh) scale(1.08); } }
+  @keyframes drift2 { to { transform: translate(-16vw, 12vh) scale(.94); } }
+  @keyframes drift3 { to { transform: translate(12vw, -10vh) scale(1.1); } }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- Header ---------- */
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; text-decoration: none; }
+  .brand img { width: 40px; height: 40px; border-radius: 11px; }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav a:hover { color: var(--ink); }
+
+  /* ---------- Hero ---------- */
+  .hero { text-align: center; padding: 64px 0 28px; }
+  .wordmark {
+    font-size: clamp(72px, 14vw, 168px);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: .95;
+    margin: 0;
+    background: var(--aurora);
+    background-size: 200% 200%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    animation: shimmer 8s ease-in-out infinite alternate, rise .9s var(--spring) both;
+  }
+  @keyframes shimmer { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px) scale(.96); } to { opacity: 1; transform: none; } }
+  .tagline { font-size: clamp(22px, 3.2vw, 34px); font-weight: 600; margin: 18px 0 8px; animation: rise .9s .15s var(--spring) both; }
+  .sub { color: var(--muted); font-size: 17px; max-width: 640px; margin: 0 auto; animation: rise .9s .25s var(--spring) both; }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 32px; animation: rise .9s .35s var(--spring) both; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 26px; border-radius: 16px; font-weight: 650; font-size: 16px; text-decoration: none;
+    transition: transform .45s var(--spring), box-shadow .3s;
+  }
+  .btn:hover { transform: translateY(-3px) scale(1.04); }
+  .btn:active { transform: scale(.94); transition-duration: .08s; }
+  .btn.primary { background: var(--aurora); color: #fff; box-shadow: 0 10px 40px rgba(236,72,153,.35); }
+  .btn.glass { background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(14px); }
+
+  /* ---------- Showcase (trailer) ---------- */
+  .showcase { position: relative; margin: 56px auto 0; max-width: 980px; aspect-ratio: 1240 / 800; }
+  .frame {
+    position: absolute; inset: 0; border-radius: 22px; overflow: hidden;
+    border: 1px solid var(--edge);
+    box-shadow: 0 30px 120px rgba(139,92,246,.35), 0 0 0 1px rgba(255,255,255,.04) inset;
+    background: #120d1f;
+  }
+  .slide {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transform: scale(1.06) translateY(18px);
+    transition: opacity .7s ease, transform 1.1s var(--spring);
+  }
+  .slide.on { opacity: 1; transform: none; }
+  .caption {
+    position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%);
+    padding: 10px 20px; border-radius: 14px; white-space: nowrap;
+    background: rgba(35,28,51,.92); border: 1px solid var(--edge); font-weight: 600;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  }
+  .caption span { display: inline-block; animation: pop .6s var(--spring); }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
+  .dots { display: flex; gap: 8px; justify-content: center; margin-top: 44px; }
+  .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--edge); border: 0; padding: 0; cursor: pointer; transition: width .5s var(--spring), background .3s; }
+  .dot.on { width: 28px; background: var(--aurora); }
+
+  /* ---------- Features ---------- */
+  section h2 { font-size: clamp(28px, 4vw, 40px); text-align: center; margin: 96px 0 8px; }
+  section .lead { text-align: center; color: var(--muted); margin: 0 0 34px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+    border: 1px solid var(--edge); border-radius: 20px; padding: 22px;
+    backdrop-filter: blur(14px);
+    transition: transform .5s var(--spring), border-color .3s;
+  }
+  .card:hover { transform: translateY(-6px) scale(1.02); border-color: rgba(236,72,153,.45); }
+  .card .ic { font-size: 28px; }
+  .card h3 { margin: 10px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* ---------- Supporter ---------- */
+  .supporter {
+    position: relative; margin-top: 18px; border-radius: 26px; padding: 2px;
+    background: var(--aurora); background-size: 200% 200%; animation: shimmer 6s ease-in-out infinite alternate;
+  }
+  .supporter .inner { border-radius: 24px; background: rgba(18,13,31,.94); padding: 34px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: center; }
+  .price { font-size: 54px; font-weight: 800; background: var(--aurora); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1; }
+  .price small { font-size: 18px; color: var(--muted); -webkit-text-fill-color: var(--muted); font-weight: 600; }
+  .supporter ul { margin: 14px 0 0; padding: 0; list-style: none; }
+  .supporter li { margin: 10px 0; }
+  .supporter li b { display: block; }
+  .supporter li span { color: var(--muted); font-size: 15px; }
+  @media (max-width: 760px) { .supporter .inner { grid-template-columns: 1fr; } nav { display: none; } }
+
+  /* ---------- Footer ---------- */
+  footer { margin: 110px 0 40px; text-align: center; color: var(--muted); font-size: 13px; }
+  footer p { max-width: 720px; margin: 8px auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .slide { transform: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#"><img src="assets/icon.png" alt="">Lumi</a>
+      <nav>
+        <a href="#funzioni">Funzioni</a>
+        <a href="#supporter">Supporter</a>
+        <a href="https://github.com/mcernu/lumi">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero">
+        <h1 class="wordmark">Lumi</h1>
+        <p class="tagline">La tua musica, accesa.</p>
+        <p class="sub">Un player per Windows in vetro e luce aurora. Impara cosa ami, ti propone il resto e non ferma mai la musica.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/mcernu/lumi/releases/latest">⬇ Scarica per Windows</a>
+          <a class="btn glass" href="https://ko-fi.com/smerk">✨ Supporter · 4 €</a>
+        </div>
+      </div>
+
+      <div class="showcase" aria-label="Anteprima di Lumi">
+        <div class="frame">
+          <img class="slide on" src="screenshots/home.png" alt="Home Per te con caroselli di consigli">
+          <img class="slide" src="screenshots/search.png" alt="Ricerca con anteprime e copertine">
+          <img class="slide" src="screenshots/nowplaying.png" alt="In riproduzione con il player e la radio infinita">
+          <img class="slide" src="screenshots/similar.png" alt="Brani simili trovati dalla bacchetta magica">
+        </div>
+        <div class="caption" aria-live="polite"><span id="caption">🏠 Una home "Per te" che impara dai tuoi ascolti</span></div>
+      </div>
+      <div class="dots" id="dots"></div>
+
+      <section id="funzioni">
+        <h2>Fatta per ascoltare, non per scorrere</h2>
+        <p class="lead">Tutto quello che serve, niente di più. Leggera, veloce, bellissima.</p>
+        <div class="grid">
+          <div class="card"><div class="ic">🏠</div><h3>Home "Per te"</h3><p>Caroselli nuovi ogni volta, costruiti da quello che ascolti davvero.</p></div>
+          <div class="card"><div class="ic">🪄</div><h3>Bacchetta magica</h3><p>Un clic su un brano e trovi canzoni simili da aggiungere o far partire.</p></div>
+          <div class="card"><div class="ic">♾️</div><h3>Radio infinita</h3><p>Parti da una canzone: Lumi continua da solo con brani affini.</p></div>
+          <div class="card"><div class="ic">🔎</div><h3>Ricerca istantanea</h3><p>Scrivi e vedi subito i brani con copertina. Un clic per suonare, un + per salvare.</p></div>
+          <div class="card"><div class="ic">📋</div><h3>Importa playlist</h3><p>Incolla il link di una playlist YouTube pubblica: Lumi la ricrea nella tua libreria.</p></div>
+          <div class="card"><div class="ic">🔊</div><h3>Volume potenziato</h3><p>Più forte quando serve, con un limitatore che tiene il suono pulito.</p></div>
+        </div>
+      </section>
+
+      <section id="supporter">
+        <h2>✨ Lumi Supporter</h2>
+        <p class="lead">Ti piace Lumi? Sostienilo e sblocca tre extra, per sempre.</p>
+        <div class="supporter">
+          <div class="inner">
+            <div>
+              <div class="price">4 € <small>una volta, per sempre</small></div>
+              <ul>
+                <li><b>🎚 Modalità DJ</b><span>Le canzoni si sciolgono una nell'altra, audio e immagine: la tua radio scorre come un vero set.</span></li>
+                <li><b>🎨 Colori che seguono la musica</b><span>L'aurora prende i colori della copertina in riproduzione.</span></li>
+                <li><b>🎧 Crea Soundroom</b><span>Un codice, tutti sulla stessa canzone nello stesso secondo. Entrare in una stanza è gratis per tutti.</span></li>
+              </ul>
+            </div>
+            <div style="text-align:center">
+              <a class="btn primary" href="https://ko-fi.com/smerk">Diventa Supporter</a>
+              <p style="color:var(--muted);font-size:14px;margin-top:14px">Il codice di tutte le funzioni resta pubblico su GitHub.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p><b>Lumi</b> · fatto da <a href="https://github.com/mcernu">Smerk</a> · Windows 10/11 · Licenza GPL-3.0 · Nessun account, nessuna telemetria</p>
+      <p>Lumi è un progetto indipendente e non ufficiale, non affiliato, approvato o sponsorizzato da YouTube o Google. La musica viene riprodotta tramite il player ufficiale incorporato di YouTube; Lumi non scarica né salva audio o video. Tutti i marchi appartengono ai rispettivi proprietari.</p>
+    </footer>
+  </div>
+
+<script>
+  (function () {
+    var captions = [
+      '🏠 Una home "Per te" che impara dai tuoi ascolti',
+      '🔎 Scrivi e trovi subito, con le copertine',
+      '♾️ In riproduzione: la radio non si ferma mai',
+      '🪄 La bacchetta magica trova brani simili'
+    ];
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var caption = document.getElementById('caption');
+    var dots = document.getElementById('dots');
+    var current = 0, timer = null;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    slides.forEach(function (_, i) {
+      var b = document.createElement('button');
+      b.className = 'dot' + (i === 0 ? ' on' : '');
+      b.setAttribute('aria-label', 'Schermata ' + (i + 1));
+      b.addEventListener('click', function () { show(i); restart(); });
+      dots.appendChild(b);
+    });
+
+    function show(i) {
+      slides[current].classList.remove('on');
+      dots.children[current].classList.remove('on');
+      current = i;
+      slides[current].classList.add('on');
+      dots.children[current].classList.add('on');
+      caption.textContent = captions[current];
+      var fresh = caption.cloneNode(true);
+      caption.parentNode.replaceChild(fresh, caption);
+      caption = fresh;
+    }
+    function restart() {
+      if (timer) clearInterval(timer);
+      if (!reduce) timer = setInterval(function () { show((current + 1) % slides.length); }, 3600);
+    }
+    restart();
+  })();
+</script>
+</body>
+</html>

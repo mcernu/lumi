@@ -1,0 +1,223 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #pa, #pb { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #pa { z-index: 2; opacity: 1; }
+  #pb { z-index: 1; opacity: 0; }
+  #resolver-host { position: absolute; left: -10000px; top: 0; width: 240px; height: 240px; }
+</style>
+</head>
+<body>
+<div id="pa"></div>
+<div id="pb"></div>
+<div id="resolver-host"></div>
+<script>
+  // Lumi player: the official YouTube IFrame Player API. Two players are stacked so the
+  // next song can fade in (DJ mode) while the current one fades out. The visible player
+  // always shows the video; audio is never extracted or saved.
+  const post = message => window.chrome.webview.postMessage(message);
+  const P = { a: null, b: null };
+  const ready = { a: false, b: false };
+  let active = 'a';
+  let baseVolume = 80;
+  let gainLevel = 1.8;
+  let next = null;          // { id, fade } planned by the app
+  let fading = false;       // a crossfade is in progress
+  let ramping = false;      // the incoming song is playing and volumes are moving
+  let fadeFrom = null;
+  let rampTimer = null;
+
+  const other = k => (k === 'a' ? 'b' : 'a');
+  const slot = k => document.getElementById('p' + k);
+
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  tag.onerror = () => post({ type: 'loadError' });
+  document.head.appendChild(tag);
+
+  const sendGain = k => {
+    const frame = slot(k);
+    if (frame && frame.contentWindow) frame.contentWindow.postMessage({ lumiGain: gainLevel }, '*');
+  };
+
+  window.addEventListener('message', event => {
+    if (event.data && event.data.lumiBoost) post({ type: 'boost', status: event.data.lumiBoost });
+  });
+
+  function makePlayer(k, onReady) {
+    P[k] = new YT.Player('p' + k, {
+      width: '100%',
+      height: '100%',
+      playerVars: { playsinline: 1, rel: 0, autoplay: 1, origin: location.origin },
+      events: {
+        onReady: () => { ready[k] = true; sendGain(k); if (onReady) onReady(); },
+        onStateChange: event => onState(k, event.data),
+        onError: event => {
+          if (k === active && !ramping) post({ type: 'error', code: event.data });
+          else if (fading) abortFade();
+        }
+      }
+    });
+  }
+
+  function onYouTubeIframeAPIReady() {
+    makePlayer('a', () => post({ type: 'ready' }));
+    setInterval(tick, 250);
+  }
+
+  function announce(k) {
+    const p = P[k];
+    const data = p.getVideoData() || {};
+    post({ type: 'meta', id: data.video_id || '', title: data.title || '', author: data.author || '', duration: p.getDuration() || 0 });
+  }
+
+  function onState(k, state) {
+    if (k !== active) {
+      // The incoming song started: begin the volume/picture crossfade.
+      if (fading && !ramping && k === other(active) && state === 1) beginRamp();
+      return;
+    }
+    post({ type: 'state', state: state });
+    if (state === 1) { sendGain(k); announce(k); }
+  }
+
+  function tick() {
+    if (!ready[active] || !P[active] || !P[active].getPlayerState) return;
+    const p = P[active];
+    if (p.getPlayerState() !== 1) return;
+    const duration = p.getDuration() || 0;
+    const current = p.getCurrentTime() || 0;
+    post({ type: 'time', current: current, duration: duration });
+    if (next && !fading && duration > next.fade * 2 + 5 && duration - current <= next.fade + 0.3) startFade();
+  }
+
+  function startFade() {
+    const to = other(active);
+    if (!P[to] || !ready[to]) return;
+    fading = true;
+    ramping = false;
+    fadeFrom = active;
+    P[to].setVolume(0);
+    P[to].loadVideoById(next.id);
+  }
+
+  function beginRamp() {
+    ramping = true;
+    const from = fadeFrom, to = other(fadeFrom);
+    const fadeMs = next.fade * 1000;
+    const id = next.id;
+    active = to;
+    post({ type: 'crossfade', id: id });
+    post({ type: 'state', state: 1 });
+    sendGain(to);
+    announce(to);
+
+    // Picture: the new video fades in on top.
+    slot(to).style.transition = 'opacity ' + next.fade + 's ease';
+    slot(from).style.transition = 'opacity ' + next.fade + 's ease';
+    slot(to).style.zIndex = 2;
+    slot(from).style.zIndex = 1;
+    slot(to).style.opacity = 1;
+    slot(from).style.opacity = 0;
+
+    // Sound: equal-power crossfade.
+    const started = performance.now();
+    clearInterval(rampTimer);
+    rampTimer = setInterval(() => {
+      const k = Math.min(1, (performance.now() - started) / fadeMs);
+      try {
+        P[to].setVolume(Math.round(baseVolume * Math.sin(k * Math.PI / 2)));
+        P[from].setVolume(Math.round(baseVolume * Math.cos(k * Math.PI / 2)));
+      } catch (e) { }
+      if (k >= 1) finishFade();
+    }, 60);
+  }
+
+  function finishFade() {
+    clearInterval(rampTimer);
+    try { P[fadeFrom].stopVideo(); } catch (e) { }
+    try { P[active].setVolume(baseVolume); } catch (e) { }
+    fading = false;
+    ramping = false;
+    fadeFrom = null;
+    next = null;
+  }
+
+  function abortFade() {
+    if (!fading) return;
+    clearInterval(rampTimer);
+    const idle = ramping ? fadeFrom : other(active);
+    try { P[idle].stopVideo(); } catch (e) { }
+    try { P[active].setVolume(baseVolume); } catch (e) { }
+    slot(active).style.transition = 'none';
+    slot(idle).style.transition = 'none';
+    slot(active).style.opacity = 1; slot(active).style.zIndex = 2;
+    slot(idle).style.opacity = 0; slot(idle).style.zIndex = 1;
+    fading = false;
+    ramping = false;
+    fadeFrom = null;
+  }
+
+  // Reads the video ids of a playlist or a YouTube "Mix" (RD…) by cueing it (never played) in an off-screen player.
+  function resolvePlaylist(list) {
+    const host = document.getElementById('resolver-host');
+    host.innerHTML = '<div id="resolver"></div>';
+    let done = false;
+    let resolver = null;
+    const finish = ids => {
+      if (done) return;
+      done = true;
+      post({ type: 'playlist', list: list, ids: ids || [] });
+      try { resolver && resolver.destroy(); } catch (e) { }
+      host.innerHTML = '';
+    };
+    resolver = new YT.Player('resolver', {
+      width: 240,
+      height: 240,
+      playerVars: { listType: 'playlist', list: list, autoplay: 0, mute: 1, origin: location.origin },
+      events: {
+        onReady: event => {
+          const tryRead = attempt => {
+            const ids = event.target.getPlaylist();
+            if (ids && ids.length) finish(ids);
+            else if (attempt < 20) setTimeout(() => tryRead(attempt + 1), 500);
+            else finish([]);
+          };
+          tryRead(0);
+        },
+        onError: () => finish([])
+      }
+    });
+    setTimeout(() => finish([]), 20000);
+  }
+
+  window.lumi = {
+    load: (id, volume, start) => {
+      abortFade();
+      next = null;
+      baseVolume = volume;
+      P[active].setVolume(volume);
+      P[active].loadVideoById({ videoId: id, startSeconds: start || 0 });
+    },
+    play: () => P[active].playVideo(),
+    pause: () => { abortFade(); P[active].pauseVideo(); },
+    stop: () => { abortFade(); P[active].stopVideo(); },
+    seek: seconds => { abortFade(); P[active].seekTo(seconds, true); },
+    volume: value => { baseVolume = value; if (!ramping) P[active].setVolume(value); },
+    gain: value => { gainLevel = value; sendGain('a'); sendGain('b'); },
+    // DJ mode: the app tells us which song comes next; we fade into it near the end.
+    setNext: (id, fade) => {
+      if (fading) return;
+      next = id ? { id: id, fade: Math.max(2, fade || 6) } : null;
+      const spare = other(active);
+      if (next && !P[spare]) makePlayer(spare);
+    },
+    resolvePlaylist: resolvePlaylist
+  };
+</script>
+</body>
+</html>
